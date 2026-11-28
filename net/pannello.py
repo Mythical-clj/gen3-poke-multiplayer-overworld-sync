@@ -34,6 +34,7 @@ Uso:
 import argparse
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -65,8 +66,8 @@ MAX_RIGHE = 4000
 LOG_DIR = os.environ.get("PANNELLO_LOG") or os.path.join(QUI, "log")
 
 CONFIG_DEFAULT = {
-    "ruolo": "ospite",        # "ospite" = ospito io il relay | "amico" = mi collego
-    "relay": "127.0.0.1:9000",
+    "ruolo": "amico",         # sempre "amico": il relay e' un server condiviso
+    "relay": "wss://gbcatrade.wired-ariel.it/ws",
     "stanza": 4242,
     "timing": 7400,
     "peer": 0,                # 0 = automatico (ospite->1, amico->2); in 3+ va scelto a mano
@@ -253,11 +254,26 @@ class Pannello:
             for k in CONFIG_DEFAULT:
                 if k in salvata:
                     self.config[k] = salvata[k]
+            # Le vecchie versioni ospitavano il relay in locale
+            # (127.0.0.1): ognuno si ritrovava solo nella propria stanza.
+            # Ora il relay e' sempre quello condiviso.
+            if (self.config["ruolo"] == "ospite"
+                    or str(self.config["relay"]).startswith("127.0.0.1")):
+                self.config["ruolo"] = CONFIG_DEFAULT["ruolo"]
+                self.config["relay"] = CONFIG_DEFAULT["relay"]
         except FileNotFoundError:
             pass
         except Exception as exc:
             print("[panel] unreadable config (%s): using the defaults"
                   % exc)
+        # Con un relay condiviso ognuno ha bisogno di un numero suo: se non
+        # ne ha uno scelto, se ne tira a sorte uno e lo si ricorda.
+        if not self.config.get("peer"):
+            self.config["peer"] = random.randint(100, 60000)
+            try:
+                self.salva_config()
+            except OSError:
+                pass
 
     def salva_config(self):
         tmp = CONFIG_PATH + ".tmp"

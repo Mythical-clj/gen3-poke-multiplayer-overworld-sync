@@ -140,7 +140,6 @@ class App:
         sett.pack(fill="x")
         self.v_relay = tk.StringVar()
         self.v_room = tk.StringVar()
-        self.v_host = tk.BooleanVar()
         self.v_timing = tk.StringVar()
         self.v_peer = tk.StringVar()
         self.v_cable = tk.StringVar()
@@ -148,8 +147,6 @@ class App:
         ttk.Entry(sett, textvariable=self.v_relay, width=34).grid(row=0, column=1, padx=6)
         ttk.Label(sett, text="Room").grid(row=0, column=2, sticky="w")
         ttk.Entry(sett, textvariable=self.v_room, width=8).grid(row=0, column=3, padx=6)
-        ttk.Checkbutton(sett, text="I host the relay", variable=self.v_host,
-                        command=self.host_changed).grid(row=0, column=4, padx=6)
         for v in (self.v_relay, self.v_room, self.v_timing, self.v_peer, self.v_cable):
             v.trace_add("write", lambda *a: setattr(self, "dirty", True))
 
@@ -209,16 +206,10 @@ class App:
         c = self.p.config
         self.v_relay.set(str(c["relay"]))
         self.v_room.set(str(c["stanza"]))
-        self.v_host.set(c["ruolo"] == "ospite")
         self.v_timing.set(str(c["timing"]))
         self.v_peer.set(str(c.get("peer") or ""))
         self.v_cable.set(c["cavo"])
         self.dirty = False
-
-    def host_changed(self):
-        if self.v_host.get() and not self.v_relay.get().startswith("127.0.0.1:"):
-            port = self.v_relay.get().rsplit(":", 1)[-1] if ":" in self.v_relay.get() else "9000"
-            self.v_relay.set("127.0.0.1:" + (port if port.isdigit() else "9000"))
 
     def save(self):
         def num(v, default):
@@ -227,7 +218,7 @@ class App:
             except ValueError:
                 return default
         ok, text = self.p.aggiorna_config({
-            "ruolo": "ospite" if self.v_host.get() else "amico",
+            "ruolo": "amico",
             "relay": self.v_relay.get().strip(),
             "stanza": num(self.v_room.get(), -1),
             "timing": num(self.v_timing.get(), -1),
@@ -300,8 +291,6 @@ class App:
             return
         if not self.save():
             return
-        if self.v_host.get() and not self.p.proc["relay"].vivo():
-            self.p.avvia("relay")     # the host's relay starts by itself
         self.load_tries = 0
         if find_stub() is not None and self.start("multiboot"):
             self.play_stage = "load"
