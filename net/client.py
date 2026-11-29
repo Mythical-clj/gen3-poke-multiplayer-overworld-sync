@@ -1299,6 +1299,14 @@ class Bridge:
                     self.log("[coop ] long gap between choices: %.0f s (%s, from %s)" % (now - prev, way, who))
             if det[k] in (1, 10, 50, 200):
                 self.log("[coop ] battle choice #%d %s (from %s)" % (det[k], way, who))
+        elif kind == 15 and event[1] == 11:    # fight diagnostics, one line per roll
+            d = event[6:12]
+            if d[5] == 1:
+                self.log("[roll ] turn %d act %d %s (from %s): CRIT roll attacker %d target %d value 0x%02X move %d hit %d"
+                         % (event[2], event[3], way, who, d[0], d[1], d[2], d[3], d[4]))
+            else:
+                self.log("[roll ] turn %d act %d %s (from %s): attack start rng 0x%04X attacker %d hp-check 0x%02X move %d"
+                         % (event[2], event[3], way, who, d[0] | (d[1] << 8), d[2], d[3], d[4]))
         elif kind == 15:    # social: [1]=sub type
             k = (way, who, "social", event[1])
             if k not in det:
