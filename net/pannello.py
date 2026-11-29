@@ -362,7 +362,7 @@ class Pannello:
             if getattr(self, "_log_fh", None) is not None:
                 try:
                     stampa = time.strftime("%H:%M:%S", time.localtime(adesso))
-                    self._log_fh.write("%s [%s] %s\n" % (stampa, chi, testo))
+                    self._log_fh.write("%s [%s] %s\n" % (stampa, {"gioca": "play"}.get(chi, chi), testo))
                     self._log_fh.flush()
                 except Exception:
                     self._log_fh = None   # disco pieno o file sparito: non si insiste
@@ -542,7 +542,7 @@ class Pannello:
         fuori = []
         for r in righe:
             stampa = time.strftime("%H:%M:%S", time.localtime(r["t"]))
-            fuori.append("%s [%s] %s" % (stampa, r["chi"], r["testo"]))
+            fuori.append("%s [%s] %s" % (stampa, {"gioca": "play"}.get(r["chi"], r["chi"]), r["testo"]))
         return "\n".join(fuori) + "\n"
 
     # --- stato per il browser ---------------------------------------------

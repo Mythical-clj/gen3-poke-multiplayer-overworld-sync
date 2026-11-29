@@ -394,7 +394,7 @@ class App:
         self.log.configure(state="normal")
         for r in lines:
             text = r["testo"]
-            prefix = "[%s]" % r["chi"]
+            prefix = "[%s]" % {"gioca": "play"}.get(r["chi"], r["chi"])
             if text.startswith(prefix):
                 text = text[len(prefix):].lstrip()
             if r["chi"] == "multiboot" and self.play_stage and "DONE" not in text and not self.detail.get():
@@ -402,7 +402,7 @@ class App:
             bad = any(w in text for w in ("!!!", "FAILED", "ERROR", "cannot", "NO EMULATOR"))
             if not (bad or self.detail.get() or IMPORTANT.search(text)):
                 continue
-            self.log.insert("end", "[%s] %s\n" % (r["chi"], text), "bad" if bad else "")
+            self.log.insert("end", "[%s] %s\n" % ({"gioca": "play"}.get(r["chi"], r["chi"]), text), "bad" if bad else "")
         n = int(self.log.index("end-1c").split(".")[0])
         if n > 1500:
             self.log.delete("1.0", "%d.0" % (n - 1500))
