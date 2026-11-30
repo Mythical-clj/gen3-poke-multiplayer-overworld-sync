@@ -1301,7 +1301,22 @@ class Bridge:
                 self.log("[coop ] battle choice #%d %s (from %s)" % (det[k], way, who))
         elif kind == 15 and event[1] == 11:    # fight diagnostics, one line per roll
             d = event[6:12]
-            if d[5] == 1:
+            if event[2] >= 0xF0:
+                names = {0xF1: "talked to a player: result %d (1 free,2 busy,3 team missing,4 no pokemon,5 watchable) party %d state %d fighting-seen %d name-known %d slot %d",
+                         0xF2: "watch chosen: slot %d name-known %d",
+                         0xF3: "watching, screen state %d: setup chunks %d of %d, got-data %d, ready %d, quiet %d s, over %d",
+                         0xF4: "co-op invite blocker %d (0 none,1 busy/menu,2 moving,3 bad trainer,4 my team not sent,5 host has old copy of my team,6 host team not arrived,7 host team changed,8 not near): my tag %02X, host thinks mine is %02X, host tag I hold %02X, host says %02X, slot %d"}
+                a, b = event[2], event[3]
+                if a == 0xF1:
+                    txt = names[a] % (b, d[0], d[1], d[2], d[3], d[4])
+                elif a == 0xF2:
+                    txt = names[a] % (b, d[0])
+                elif a == 0xF3:
+                    txt = names[a] % (b, d[0], d[1], d[2], d[3], d[4], d[5])
+                else:
+                    txt = names[a] % (b, d[0], d[1], d[2], d[3], d[4]) if a in names else "diag %02X %d" % (a, b)
+                self.log("[diag ] %s (from %s)" % (txt, who))
+            elif d[5] == 1:
                 self.log("[roll ] turn %d act %d %s (from %s): CRIT roll attacker %d target %d value 0x%02X move %d hit %d"
                          % (event[2], event[3], way, who, d[0], d[1], d[2], d[3], d[4]))
             else:
