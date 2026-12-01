@@ -544,7 +544,7 @@ class Bridge:
         # o INFO con a != 0 (17) = sta combattendo.
         if event and event[0] == self.EV_SOCIAL and len(event) >= 3:
             sub = event[1]
-            if sub in (19, 22):
+            if sub in (19, 22, 23):
                 self.spec_watching_until = now + self.SPEC_HOLD_S
             elif sub in (16, 18, 20, 21) or (sub == 17 and event[2] != 0):
                 self.spec_fighting_until = now + self.SPEC_HOLD_S
@@ -807,9 +807,9 @@ class Bridge:
     def _spec_wanted(self, event):
         sub = event[1]
         now = time.monotonic()
-        if sub == 17:
+        if sub in (17, 24):
             return True
-        if sub in (19, 22):
+        if sub in (19, 22, 23):
             return now < self.spec_fighting_until
         return now < self.spec_watching_until
 
