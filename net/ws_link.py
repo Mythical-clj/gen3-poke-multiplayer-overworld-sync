@@ -50,6 +50,24 @@ OP_CONT, OP_TEXT, OP_BIN, OP_CLOSE, OP_PING, OP_PONG = 0, 1, 2, 8, 9, 10
 MAX_FRAME = 65536
 
 
+def _tls_context():
+    """TLS context with a CA bundle that actually exists: the packaged
+    Python (macOS especially) can't find the system roots and fails with
+    CERTIFICATE_VERIFY_FAILED. Use certifi, then the system files."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        pass
+    for f in ("/etc/ssl/cert.pem", "/private/etc/ssl/cert.pem"):
+        if os.path.exists(f):
+            try:
+                return ssl.create_default_context(cafile=f)
+            except Exception:
+                pass
+    return ssl.create_default_context()
+
+
 def e_ws_url(s):
     """La stringa del --relay e' un URL WebSocket? (ws:// o wss://)"""
     return s.startswith("ws://") or s.startswith("wss://")
@@ -94,7 +112,7 @@ class WsRelay:
         try:
             raw = socket.create_connection((self.host, self.port), timeout=self.timeout)
             if self.tls:
-                ctx = ssl.create_default_context()
+                ctx = _tls_context()
                 raw = ctx.wrap_socket(raw, server_hostname=self.host)
             req = ("GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\n"
                    "Connection: Upgrade\r\nSec-WebSocket-Key: %s\r\n"

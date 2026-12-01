@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pyinstaller pyusb libusb-package
+      - run: pip install pyinstaller pyusb libusb-package certifi
       - name: Arm toolchain
         shell: bash
         env:
@@ -53,7 +53,7 @@ jobs:
           done
           pyinstaller --onefile --console --name EmeraldClient \
             $ADD --add-data "mappa.html;." --add-data "mbstub.gba;." --add-data "img;img" --add-data "mappa;mappa" --add-data "../web/fonts;fonts" \
-            --collect-binaries libusb_package --collect-submodules usb \
+            --collect-data certifi --collect-binaries libusb_package --collect-submodules usb \
             --hidden-import tkinter --hidden-import tkinter.ttk \
             --hidden-import http.server --hidden-import tkinter.filedialog --hidden-import tkinter.messagebox \
             --paths . gui.py
@@ -97,7 +97,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pyinstaller pyusb libusb-package
+      - run: pip install pyinstaller pyusb libusb-package certifi
       - uses: actions/download-artifact@v4
         with:
           name: mbstub
@@ -111,7 +111,7 @@ jobs:
           done
           pyinstaller --onedir --windowed --name EmeraldClient --noconfirm \
             $ADD --add-data "mappa.html:." --add-data "mbstub.gba:." --add-data "img:img" --add-data "mappa:mappa" --add-data "../web/fonts:fonts" \
-            --collect-binaries libusb_package --collect-submodules usb \
+            --collect-data certifi --collect-binaries libusb_package --collect-submodules usb \
             --hidden-import tkinter --hidden-import tkinter.ttk \
             --hidden-import http.server --hidden-import tkinter.filedialog --hidden-import tkinter.messagebox \
             --paths . gui.py
@@ -156,7 +156,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y python3-tk tk libusb-1.0-0
-          pip install pyinstaller pyusb libusb-package
+          pip install pyinstaller pyusb libusb-package certifi
       - uses: actions/download-artifact@v4
         with:
           name: mbstub
@@ -170,7 +170,7 @@ jobs:
           done
           pyinstaller --onefile --name EmeraldClient \
             $ADD --add-data "mappa.html:." --add-data "mbstub.gba:." --add-data "img:img" --add-data "mappa:mappa" --add-data "../web/fonts:fonts" \
-            --collect-binaries libusb_package --collect-submodules usb \
+            --collect-data certifi --collect-binaries libusb_package --collect-submodules usb \
             --hidden-import tkinter --hidden-import tkinter.ttk \
             --hidden-import http.server --hidden-import tkinter.filedialog --hidden-import tkinter.messagebox \
             --paths . gui.py
