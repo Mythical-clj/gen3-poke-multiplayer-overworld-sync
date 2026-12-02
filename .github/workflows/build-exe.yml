@@ -62,6 +62,9 @@ jobs:
         run: |
           cd net
           ./dist/EmeraldClient.exe -u relay.py --help | head -3
+          # Run it from an empty folder: nothing but the exe itself may be needed
+          mkdir -p /tmp/clean && cp dist/EmeraldClient.exe /tmp/clean/ && cd /tmp/clean
+          ./EmeraldClient.exe --selftest
       - uses: actions/upload-artifact@v4
         with:
           name: EmeraldClient-windows
@@ -119,6 +122,9 @@ jobs:
         run: |
           cd net
           ./dist/EmeraldClient.app/Contents/MacOS/EmeraldClient -u relay.py --help | head -3
+          # Run the .app copied alone into an empty folder: no source files, no Python
+          rm -rf /tmp/clean && mkdir /tmp/clean && cp -R dist/EmeraldClient.app /tmp/clean/
+          (cd /tmp/clean && ./EmeraldClient.app/Contents/MacOS/EmeraldClient --selftest)
           python -c "import tkinter; print('tk', tkinter.TkVersion)"
           codesign -dv dist/EmeraldClient.app 2>&1 | head -3 || true
       - name: Pack
@@ -178,6 +184,8 @@ jobs:
         run: |
           cd net
           ./dist/EmeraldClient -u relay.py --help | head -3
+          rm -rf /tmp/clean && mkdir /tmp/clean && cp dist/EmeraldClient /tmp/clean/
+          (cd /tmp/clean && ./EmeraldClient --selftest)
           python -c "import tkinter; print('tk', tkinter.TkVersion)"
       - name: Pack
         run: |

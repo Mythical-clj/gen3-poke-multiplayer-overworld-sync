@@ -26,6 +26,68 @@ if len(sys.argv) >= 3 and sys.argv[1] == "-u" and sys.argv[2].endswith(".py"):
     _run_child()
     sys.exit(0)
 
+
+def _selftest():
+    """`EmeraldClient --selftest`: check the packaged app is complete without
+    any source files or Python next to it. Used by CI on every platform."""
+    import importlib, subprocess, tempfile
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, base)
+    bad = []
+
+    def check(name, fn):
+        try:
+            fn()
+            print("ok   ", name)
+        except Exception as e:  # noqa
+            bad.append(name)
+            print("FAIL ", name, "->", repr(e))
+
+    for m in ("protocol", "usb_link", "ws_link", "club_link", "club_mgba", "finto_club",
+              "pannello", "certifi", "usb.core", "usb.util", "usb.backend.libusb1",
+              "libusb_package", "tkinter", "tkinter.ttk", "http.server", "ssl"):
+        check("import " + m, lambda m=m: importlib.import_module(m))
+
+    def need(path):
+        if not os.path.exists(os.path.join(base, path)):
+            raise FileNotFoundError(path)
+    for f in ("client.py", "relay.py", "relay_ws.py", "mb_multi.py", "usb_link.py",
+              "finto_club.py", "mappa.html", "mbstub.gba", "mappa/dati.json", "img"):
+        check("bundled " + f, lambda f=f: need(f))
+    check("fonts", lambda: need("fonts"))
+
+    def tls():
+        import ws_link
+        ctx = ws_link._tls_context()
+        if not ctx.get_ca_certs():
+            raise RuntimeError("no CA certificates loaded")
+    check("TLS root certificates", tls)
+
+    def usb():
+        import usb.backend.libusb1 as b
+        import libusb_package
+        if b.get_backend(find_library=libusb_package.find_library) is None:
+            raise RuntimeError("libusb backend not found")
+    check("libusb backend", usb)
+
+    # Run every helper script the window starts, from an empty folder, the way
+    # the window itself starts them.
+    empty = tempfile.mkdtemp()
+    for sc in ("relay.py", "relay_ws.py", "mb_multi.py", "client.py", "usb_link.py", "finto_club.py"):
+        def run(sc=sc):
+            r = subprocess.run([sys.executable, "-u", os.path.join(base, sc), "--help"],
+                               cwd=empty, capture_output=True, timeout=60)
+            if r.returncode != 0:
+                raise RuntimeError((r.stderr or r.stdout)[-300:].decode("utf-8", "replace"))
+        check("child " + sc, run)
+
+    print("SELFTEST", "FAILED: " + ", ".join(bad) if bad else "PASSED")
+    sys.exit(1 if bad else 0)
+
+
+if len(sys.argv) >= 2 and sys.argv[1] == "--selftest":
+    _selftest()
+
 # Settings, logs and live positions live in the user's folder (a onefile exe
 # unpacks to a temporary folder that disappears when it closes). Children
 # inherit these variables, so the client writes the positions where the map
@@ -51,7 +113,7 @@ if False:  # never runs: lets PyInstaller see what the helper scripts import
     import time, urllib.error, urllib.parse, urllib.request, collections  # noqa
     import http.server, webbrowser  # noqa
     import usb.core, usb.util, usb.backend.libusb1, libusb_package  # noqa
-    import protocol, usb_link, ws_link, club_link, club_mgba, finto_club  # noqa
+    import certifi, protocol, usb_link, ws_link, club_link, club_mgba, finto_club  # noqa
 
 import threading
 import tkinter as tk
