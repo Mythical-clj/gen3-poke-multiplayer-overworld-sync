@@ -701,6 +701,7 @@ class Bridge:
             self.dettagli.pop(peer_id, None)
             slot = self.peer_slots.pop(peer_id, None)
             if slot is not None:
+                getattr(self, "team_sent", {}).pop(slot, None)
                 self.slot_free.append(slot)
                 self.slot_free.sort()
                 self.slot_pieni_avvisati.clear()
@@ -1009,6 +1010,7 @@ class Bridge:
     # payload (ConsumeRemoteEvents): duplicare un tipo che il payload NON
     # deduplica significa applicarlo due volte.
     DUP_TYPES = (EV_STEP, EV_TURN)
+    TEAM_REPEAT_S = 20.0
 
     # Copie al secondo concesse dal secchiello (vedi __init__). 8 = il doppio
     # invio integrale fino a poco oltre l'andatura di corsa.
@@ -1390,6 +1392,25 @@ class Bridge:
         if slot is None:
             self.slot_scartati += 1
             return
+        # TEAM CHUNKS REPEAT FOREVER (one every 4 frames per friend) and eat
+        # about half of the narrow client->GBA wire, which delays the walking
+        # events and shows as sprites a tile off. A chunk the GBA already got
+        # for the same team is not sent again for TEAM_REPEAT_S; a changed team
+        # (new tag) always goes straight through.
+        if slot is not None and event and (event[0] & 0x0F) == 10 and len(event) >= 3:
+            now_d = time.monotonic()
+            td = getattr(self, "team_sent", None)
+            if td is None:
+                td = self.team_sent = {}
+                self.team_deduped = 0
+            ent = td.get(slot)
+            if ent is None or ent[0] != event[2]:
+                ent = td[slot] = [event[2], {}]
+            last_d = ent[1].get(event[1])
+            if last_d is not None and now_d - last_d < self.TEAM_REPEAT_S:
+                self.team_deduped += 1
+                return
+            ent[1][event[1]] = now_d
         # The slot is stamped on a copy for the log: otherwise every friend's
         # events show up as slot 0 and two players' team chunks look like one
         # player's team flipping back and forth.
@@ -2052,6 +2073,7 @@ class Bridge:
         # dall'altra parte.
         self.log('  wire to the game: %d frames written (copies x%d), %d copies skipped to avoid clogging%s'
                  % (self.wire_sent, self.wire_copies, self.copies_skipped,
+                    ((', %d repeated team chunks not sent' % getattr(self, 'team_deduped', 0)) if getattr(self, 'team_deduped', 0) else '') +
                     (', %d dropped by the loss simulator on the wire'
                      % self.wire_dropped) if self.wire_loss else ""))
 
