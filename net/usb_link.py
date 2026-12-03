@@ -345,8 +345,14 @@ class UsbLink:
         dev = _trova_device()
         try:
             dev.set_configuration()
-        except Exception:
-            pass
+        except Exception as e:
+            if getattr(e, "errno", None) == 13 or "denied" in str(e).lower() or "permission" in str(e).lower():
+                raise SystemExit(
+                    "USB: access denied to the Celio (Linux permissions). Fix, once:\n"
+                    "  echo 'SUBSYSTEM==\"usb\", ATTRS{idVendor}==\"2fe3\", MODE=\"0666\"' | "
+                    "sudo tee /etc/udev/rules.d/99-celio.rules\n"
+                    "  sudo udevadm control --reload-rules && sudo udevadm trigger\n"
+                    "then unplug and replug the Celio (or run the client with sudo once to test).")
         self.dev = dev
 
         # La sequenza misurata e messa a verbale il 2026-08-02: Cancel chiude

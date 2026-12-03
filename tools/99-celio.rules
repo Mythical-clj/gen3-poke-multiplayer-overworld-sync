@@ -1,0 +1,2 @@
+# Lets a normal user talk to the Celio Pico (Linux): copy to /etc/udev/rules.d/
+SUBSYSTEM=="usb", ATTRS{idVendor}=="2fe3", MODE="0666"
