@@ -1255,7 +1255,27 @@ class Bridge:
             seen = det.setdefault(k, {"tag": None, "idx": set()})
             if seen["tag"] != tag:
                 if seen["tag"] is not None:
-                    self.log("[coop ] team of %s changed (tag %02X -> %02X)" % (who, seen["tag"], tag))
+                    now_t = time.time()
+                    fl = seen.setdefault("flips", [])
+                    fl.append(now_t)
+                    del fl[:-6]
+                    if len(fl) >= 6 and now_t - fl[0] < 2.0:
+                        # The same sender cannot hold two teams: two clients
+                        # (or a stale one) are using one peer-id.
+                        if now_t - seen.get("warned", 0) > 30:
+                            seen["warned"] = now_t
+                            pid = None
+                            if who != "me":
+                                for p_, s_ in self.peer_slots.items():
+                                    if s_ == (event[0] >> 4) & 3:
+                                        pid = p_
+                            self.log("[coop ] WARNING: the team of %s (peer-id %s) keeps switching between two teams "
+                                     "(tags %02X and %02X) many times a second. Two clients or an old one still running "
+                                     "are sending as the same peer: close every other client, then restart. "
+                                     "Co-op fights cannot start while this goes on."
+                                     % (who, pid if pid is not None else "?", seen["tag"], tag))
+                    else:
+                        self.log("[coop ] team of %s changed (tag %02X -> %02X)" % (who, seen["tag"], tag))
                 seen["tag"] = tag
                 seen["idx"] = set()
             if event[1] not in seen["idx"]:
