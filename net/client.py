@@ -1248,7 +1248,7 @@ class Bridge:
         det = getattr(self, "coop_detail", None)
         if det is None:
             det = self.coop_detail = {}
-        who = "me" if way == "from GBA" else "slot %d" % ((event[0] >> 4) & 3)
+        who = "me" if way == "from GBA" else "slot %d" % ((event[0] >> 4) & 7)
         if kind == 10:      # team chunk: [1]=index, [2]=team tag
             tag = event[2]
             k = (way, who, "tag")
@@ -1267,7 +1267,7 @@ class Bridge:
                             pid = None
                             if who != "me":
                                 for p_, s_ in self.peer_slots.items():
-                                    if s_ == (event[0] >> 4) & 3:
+                                    if s_ == (event[0] >> 4) & 7:
                                         pid = p_
                             self.log("[coop ] WARNING: the team of %s (peer-id %s) keeps switching between two teams "
                                      "(tags %02X and %02X) many times a second. Two clients or an old one still running "
@@ -1390,7 +1390,10 @@ class Bridge:
         if slot is None:
             self.slot_scartati += 1
             return
-        self._conta_coop("to GBA", event)
+        # The slot is stamped on a copy for the log: otherwise every friend's
+        # events show up as slot 0 and two players' team chunks look like one
+        # player's team flipping back and forth.
+        self._conta_coop("to GBA", bytes((event[0] | (slot << 4),)) + event[1:] if slot else event)
         copies = 1
         if event[0] in self.DUP_TYPES:
             while copies < self.wire_copies and self._copy_allowed():
