@@ -1327,12 +1327,18 @@ class Bridge:
                 names = {0xF1: "talked to a player: result %d (1 free,2 busy,3 team missing,4 no pokemon,5 watchable) party %d state %d fighting-seen %d name-known %d slot %d",
                          0xF2: "watch chosen: slot %d name-known %d",
                          0xF3: "watching, screen state %d: setup chunks %d of %d, got-data %d, ready %d, quiet %d s, over %d",
+                         0xFA: "team assembly dropped: got %d of %d chunks, tag %02X, slot %d",
+                         0xFB: "team complete (%d chunks): tag %02X, usable %d, slot %d",
                          0xF4: "co-op invite blocker %d (0 none,1 busy/menu,2 moving,3 bad trainer,4 my team not sent,5 host has old copy of my team,6 host team not arrived,7 host team changed,8 not near): my tag %02X, host thinks mine is %02X, host tag I hold %02X, host says %02X, slot %d"}
                 a, b = event[2], event[3]
                 if a == 0xF1:
                     txt = names[a] % (b, d[0], d[1], d[2], d[3], d[4])
                 elif a == 0xF2:
                     txt = names[a] % (b, d[0])
+                elif a == 0xFA:
+                    txt = names[a] % (b, d[0], d[1], d[2])
+                elif a == 0xFB:
+                    txt = names[a] % (b, d[0], d[1], d[2])
                 elif a == 0xF3:
                     txt = names[a] % (b, d[0], d[1], d[2], d[3], d[4], d[5])
                 else:
