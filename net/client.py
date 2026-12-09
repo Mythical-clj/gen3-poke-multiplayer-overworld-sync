@@ -426,7 +426,7 @@ class Bridge:
         # non combaciano fra i due PC, il club non puo' funzionare: e' cio'
         # che e' successo il 2026-08-20, quando la correzione era su un lato
         # solo e nessuno poteva accorgersene se non dai log affiancati.
-        self.log("client build 2026-11-26: co-op diagnostics, timestamps, per-interval rates, battle timeline")
+        self.log("client build 2026-12-08: team chunks repeat every 5 s (was 20 s) so a changed team arrives in seconds, not minutes")
         try:
             import platform
             self.log("run info: python %s | %s | transport %s | room %s | peer %d | relay %s"
@@ -1010,7 +1010,7 @@ class Bridge:
     # payload (ConsumeRemoteEvents): duplicare un tipo che il payload NON
     # deduplica significa applicarlo due volte.
     DUP_TYPES = (EV_STEP, EV_TURN)
-    TEAM_REPEAT_S = 20.0
+    TEAM_REPEAT_S = 5.0
 
     # Copie al secondo concesse dal secchiello (vedi __init__). 8 = il doppio
     # invio integrale fino a poco oltre l'andatura di corsa.
